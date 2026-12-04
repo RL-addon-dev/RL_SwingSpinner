@@ -184,12 +184,12 @@ function Private.SetUpEditMode()
     if not EditModeManagerFrame then return end
     EventRegistry:RegisterCallback("EditMode.Enter", function()
         Private.editing = true
-        Private.RefreshShown()
+        Private.RefreshPlacement()
     end, Private)
     EventRegistry:RegisterCallback("EditMode.Exit", function()
         Private.editing = false
         Select(nil)
-        Private.RefreshShown()
+        Private.RefreshPlacement()
     end, Private)
     -- Selecting anything else unselects the spinners: Blizzard's systems select through
     -- SelectSystem, and other addons' frames (RL Radial Menu, LibEditMode) clear Blizzard's

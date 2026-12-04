@@ -10,8 +10,6 @@ local CallbackRegistry = env.AX_Modules:Import("ax_modules\\callback-registry")
 local Spinners = env.AX_Modules:Import("@\\Spinners")
 local Private = env.AX_Modules:Import("@\\Spinners\\Private")
 
-local BAR_TIMER_CVAR = "showSwingTimer"
-
 --- Turns the spinners on or off, from the settings.
 local function Refresh()
     local on = Private.IsOn()
@@ -26,6 +24,7 @@ end
 function Spinners.RefreshAll()
     if #Private.spinners == 0 then return end
     Private.RefreshLook()
+    Private.RefreshPlacement()
     Refresh()
     Private.RefreshDialog()
 end
@@ -34,15 +33,6 @@ end
 function Spinners.ResetPositions()
     Config.GetPersistent().positions = nil
     for _, spinner in ipairs(Private.spinners) do Private.Place(spinner) end
-end
-
---- Earlier versions turned the game's swing timer bars off (and RL: QoL Tweaks did before them).
---- They're turned back on once, since this addon leaves them alone now.
-local function RestoreBarTimer()
-    local persistent = Config.GetPersistent()
-    if not persistent.hidBarTimer then return end
-    if C_CVar.GetCVar(BAR_TIMER_CVAR) then C_CVar.SetCVar(BAR_TIMER_CVAR, "1") end
-    persistent.hidBarTimer = nil
 end
 
 ---@param info table one of Private.SPINNERS
@@ -65,7 +55,6 @@ local function CreateSpinner(info)
 end
 
 local function SetUp()
-    RestoreBarTimer()
     if not env.HAS_SWING_EVENTS then return end
     for _, info in ipairs(Private.SPINNERS) do
         local spinner = CreateSpinner(info)
@@ -73,6 +62,7 @@ local function SetUp()
         Private.bySwingType[Private.PlayerSwingType[info.key]] = spinner
     end
     Private.RefreshLook()
+    Private.RefreshPlacement()
 
     Config.OnAnyChange(Spinners.RefreshAll)
     Private.SetUpReticle()

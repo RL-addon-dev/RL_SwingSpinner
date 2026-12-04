@@ -1,7 +1,7 @@
 --[[
     Spinners (Spinners_Shared.lua): the swing spinners. Each fills as its weapon's swing comes
     round (PLAYER_SWING), with the game's animation, or drains with Spinner Behavior = Drain. They
-    only show for weapons you have equipped. Combat is followed for Spinner Visibility.
+    only show for weapons you have equipped. Combat is followed for Between Swings.
 ]]
 
 local env = select(2, ...)
@@ -54,6 +54,7 @@ end
 local function PlaySwing(duration, swingType)
     local spinner = Private.bySwingType[swingType]
     if not spinner or issecretvalue(duration) then return end
+    Private.rangedLast = swingType == Private.PlayerSwingType.Ranged
     local parts = spinner.parts
     spinner.swinging = true
     parts.bar:Show()
@@ -107,11 +108,10 @@ driver:SetScript("OnEvent", function(_, event, ...)
     elseif event == "PLAYER_ENTERING_WORLD" or event == "UNIT_INVENTORY_CHANGED" then
         RefreshWeapons()
     end
-    -- PLAYER_TARGET_CHANGED only changes what's shown.
     Private.RefreshShown()
 end)
 
---- Listens for swings, combat, targets and gear, while the spinners are on.
+--- Listens for swings, combat and gear, while the spinners are on.
 ---@param on boolean
 function Private.RefreshSwingEvents(on)
     if not on then
@@ -123,7 +123,6 @@ function Private.RefreshSwingEvents(on)
     driver:RegisterEvent("PLAYER_IN_COMBAT_CHANGED")
     driver:RegisterEvent("PLAYER_REGEN_DISABLED")
     driver:RegisterEvent("PLAYER_REGEN_ENABLED")
-    driver:RegisterEvent("PLAYER_TARGET_CHANGED")
     driver:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
     RefreshInCombat()
     RefreshWeapons()

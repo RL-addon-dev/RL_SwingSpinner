@@ -3,7 +3,6 @@
 ## Notes: Swing timers as small spinning circles, like the gamepad UI's. WoW Forever only.
 ## Author: RL
 ## Category: Combat
-## OptionalDeps: RL_QoLTweaks
 ## X-License: GPL-3.0
 ## IconTexture: Interface/AddOns/RL_SwingSpinner/Art/Icon/logo-1024.png
 ## Version: @project-version@
@@ -15,11 +14,17 @@ libs\AX_Modules\packages.xml
 
 Preload.lua
 Config.lua
+Migrations\Migrations.xml
 Locales\Locales.xml
 
 libs\AX_Settings\AX_Settings.xml
 
 Code\Spinners\Spinners.xml
+Code\Setting\Preview\Preview_Shared.lua
+Code\Setting\Preview\Preview_Spinner.lua
+Code\Setting\Preview\Preview_Scenes.lua
+Code\Setting\Preview\Preview_Backdrop.lua
+Code\Setting\Preview\Preview.lua
 Code\Setting\Setting_Schema.lua
 Code\Commands.lua
 

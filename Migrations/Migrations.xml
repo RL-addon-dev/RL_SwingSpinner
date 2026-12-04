@@ -1,0 +1,28 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
+..\FrameXML\UI.xsd">
+    <!--
+        Saved-data migrations, one file per change to the saved data, listed here oldest first.
+        Each runs once, when the saved variables load (Config.LoadDB), and is remembered by its
+        flag in RL_SwingSpinnerDB_Persistent. Add new files at the end, and never rename, reorder
+        or reuse one. Two flags (readyStyleSorted, savedColorsCleared) are older than this folder
+        and keep the names players already have saved.
+
+        Name files by order and change, like 005_SomethingRenamed.lua. Start each with a comment
+        saying what changed and what the migration does about it, then register it like this:
+
+            local env = select(2, ...)
+
+            env.Config.RegisterMigration({
+                flag = "SomethingRenamed",
+                run  = function(data, persistent) end,
+            })
+
+        flag  remembered in RL_SwingSpinnerDB_Persistent once the migration has run
+        run   gets the settings (RL_SwingSpinnerDB) and the persistent table
+    -->
+    <Script file="000_SharedSettings.lua"/>
+    <Script file="001_ReadyStyleOrder.lua"/>
+    <Script file="002_ShowWhen.lua"/>
+    <Script file="003_BetweenSwings.lua"/>
+    <Script file="004_ClearSavedColors.lua"/>
+</Ui>

@@ -1,8 +1,8 @@
 --[[
     Spinners (Spinners_Shared.lua): how a spinner looks and when it shows. Its color, location,
     opacity and countdown font, whether it's a whole circle or half of one (Combine With Main
-    Hand), its circle as a swing goes on, its look once ready (Idle Style), and whether it shows at
-    all (Spinner Visibility).
+    Hand), its circle as a swing goes on, its look once ready (Look), and whether it shows at
+    all (Between Swings).
 ]]
 
 local env = select(2, ...)
@@ -53,7 +53,7 @@ end
 --- Tints a spinner's circle, glow and tip with its Color setting, or leaves the game's own art
 --- with Default Color.
 ---@param spinner Spinner
-local function Tint(spinner)
+function Private.Tint(spinner)
     local gameColor = Config.Get(KeyOf(spinner, "GameColor")) == true
     local color = Config.Get(KeyOf(spinner, "Color"))
     local r, g, b = color.r, color.g, color.b
@@ -67,7 +67,7 @@ local function Tint(spinner)
 end
 
 --- Puts `spinner` at its saved location, or its default one. A spinner that follows another sits on
---- top of it.
+--- top of it, and Placement can put the others at the cursor or the target's nameplate.
 ---@param spinner Spinner
 function Private.Place(spinner)
     spinner:ClearAllPoints()
@@ -75,6 +75,7 @@ function Private.Place(spinner)
         spinner:SetPoint("CENTER", spinner.follows, "CENTER")
         return
     end
+    if Private.PlaceAttached(spinner) then return end
     local position = Config.GetPersistent().positions
     position = position and position[spinner.info.key]
     -- Positions are saved in the screen's scale, and the spinner's own scale changes its offsets.
@@ -116,44 +117,56 @@ local function SetSide(spinner, side)
     spinner.LoadBarBG:SetShown(side ~= "Left")
     Private.ShowReady(spinner)
 end
+-- The settings' previews split their circles the same way (Preview_Spinner.lua).
+Private.SetSide = SetSide
 
 --- With Combine With Main Hand, the off hand follows the main hand, on top of it with its size
 --- and opacity. While an off hand weapon is equipped (or in Edit Mode) they split the circle like
 --- the gamepad UI's: the off hand is the left half and the main hand the right.
+---
+--- The ranged spinner's Combine With Main Hand follows the main hand too, but shares the whole
+--- circle instead of splitting it, since melee and ranged attacks don't swing at the same time.
 function Private.RefreshLayout()
-    local main = Private.bySwingType[Private.PlayerSwingType.MainHand]
-    local off = Private.bySwingType[Private.PlayerSwingType.OffHand]
-    if not (main and off) then return end
+    local swingType = Private.PlayerSwingType
+    local main = Private.bySwingType[swingType.MainHand]
+    local off = Private.bySwingType[swingType.OffHand]
+    local ranged = Private.bySwingType[swingType.Ranged]
+    if not (main and off and ranged) then return end
     local follows = Config.Get(Config.Key.CombineHands) and Private.IsUsed(main) and Private.IsUsed(off)
     local split = follows and (off.hasWeapon or Private.editing)
     SetSide(main, split and "Right" or "Full")
     SetSide(off, follows and "Left" or "Full")
-    if (off.follows ~= nil) ~= (follows == true) then
-        off.follows = follows and main or nil
-        Private.RefreshLook()
-    end
+    local shares = Config.Get(Config.Key.CombineRanged) and Private.IsUsed(main) and Private.IsUsed(ranged)
+    local changed = (off.follows ~= nil) ~= (follows == true) or (ranged.follows ~= nil) ~= (shares == true)
+    off.follows = follows and main or nil
+    ranged.follows = shares and main or nil
+    ranged.shares = shares == true
+    if changed then Private.RefreshLook() end
+end
+
+--- Whether `spinner` gives way on a circle shared with the ranged spinner. The circle shows the
+--- weapon that swung last, and Edit Mode shows the main hand's.
+---@param spinner Spinner
+---@return boolean
+local function GivesWay(spinner)
+    local ranged = Private.bySwingType[Private.PlayerSwingType.Ranged]
+    if not (ranged and ranged.shares) then return false end
+    local rangedShows = Private.rangedLast and ranged.hasWeapon and not Private.editing
+    if spinner == ranged then return not rangedShows end
+    return rangedShows and (spinner == ranged.follows or spinner.follows == ranged.follows)
 end
 
 
 
 -- Showing
 
---- Whether an enemy you could attack is targeted. Secret answers count as yes.
-local function HasEnemyTarget()
-    local canAttack = UnitCanAttack("player", "target")
-    if issecretvalue(canAttack) then return true end
-    if canAttack ~= true then return false end
-    local dead = UnitIsDead("target")
-    return issecretvalue(dead) or not dead
-end
-
---- Whether the Spinner Visibility settings want every spinner shown now: any ticked one is
---- true. Swing Recharging is each spinner's own (RefreshShown).
+--- Whether Between Swings wants every ready spinner to stay up now. A spinner whose swing is
+--- filling shows anyway (RefreshShown).
 local function IsShowTime()
-    local Key = Config.Key
-    if Config.Get(Key.ShowAlways) then return true end
-    if Config.Get(Key.ShowInCombat) and Private.inCombat then return true end
-    return Config.Get(Key.ShowWithTarget) == true and HasEnemyTarget()
+    local between = env.Enum.BetweenSwings
+    local choice = Config.Get(Config.Key.BetweenSwings)
+    if choice == between.Always then return true end
+    return choice == between.Combat and Private.inCombat
 end
 
 --- Shows each spinner when the settings say, and all of the turned on ones in Edit Mode. One
@@ -162,8 +175,7 @@ function Private.RefreshShown()
     Private.RefreshLayout()
     local on = Private.IsOn()
     local showTime = IsShowTime()
-    local hideReady = Config.Get(Config.Key.ReadyStyle) == env.Enum.ReadyStyle.Hidden
-    local whileRecharging = Config.Get(Config.Key.ShowRecharging) == true
+    local hiddenByPlacement = Private.HiddenByPlacement()
     for _, spinner in ipairs(Private.spinners) do
         local enabled = on and Private.IsUsed(spinner)
         local edit = Private.editing and enabled
@@ -174,18 +186,20 @@ function Private.RefreshShown()
         elseif selection and not selectable then
             selection:Hide()
         end
-        local wanted = (showTime and (spinner.swinging or not hideReady)) or (whileRecharging and spinner.swinging)
-        local shown = edit or (enabled and spinner.hasWeapon and wanted)
+        local wanted = spinner.swinging or showTime
+        local shown = edit or (enabled and spinner.hasWeapon and wanted and not hiddenByPlacement)
+        shown = shown and not GivesWay(spinner)
         spinner:SetShown(shown)
         Private.RefreshAlpha(spinner)
     end
+    Private.RefreshRow()
 end
 
 
 
 -- Progress
 
---- Fills, empties or fades a spinner's circle (Idle Style), since its weapon is ready to swing.
+--- Fills, empties or fades a spinner's circle (Look), since its weapon is ready to swing.
 ---@param spinner Spinner
 function Private.ShowReady(spinner)
     local parts = spinner.parts
@@ -245,7 +259,7 @@ function Private.RefreshLook()
         spinner:SetScale(Config.Get(KeyOf(Private.LookOf(spinner), "Scale")) / 100)
         Private.RefreshAlpha(spinner)
         Private.Place(spinner)
-        Tint(spinner)
+        Private.Tint(spinner)
         if not spinner.swinging then
             Private.ShowReady(spinner)
         elseif not Private.WantsCountdown(spinner) then
@@ -256,9 +270,10 @@ function Private.RefreshLook()
     end
 end
 
---- Whether `spinner` shows its countdown. One that follows another leaves the middle to it.
+--- Whether `spinner` shows its countdown. One that follows another leaves the middle to it,
+--- unless it takes the whole circle over.
 ---@param spinner Spinner
 ---@return boolean
 function Private.WantsCountdown(spinner)
-    return Config.Get(Config.Key.Countdown) == true and not spinner.follows
+    return Config.Get(Config.Key.Countdown) == true and (not spinner.follows or spinner.shares == true)
 end

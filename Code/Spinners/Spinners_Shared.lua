@@ -5,6 +5,7 @@
 
         Spinners_Shared.lua     this, the spinners and their state
         Spinners_Display.lua    how a spinner looks and when it shows
+        Spinners_Placement.lua  following the cursor or the target's nameplate (Placement)
         Spinners_Swing.lua      swing timers (PLAYER_SWING)
         Spinners_EditMode.lua   dragging in Edit Mode, and the size and opacity dialog
         Spinners_Reticle.lua    hiding the gamepad UI's own swing timer
@@ -58,6 +59,7 @@ local Private = env.AX_Modules:New("@\\Spinners\\Private")
 ---@field side string which of `sides` it's drawn as
 ---@field parts SpinnerParts the one of `sides` it's drawn as
 ---@field follows Spinner? the spinner it sits on, with its size and opacity (Combine With Main Hand)
+---@field shares boolean? it takes over the circle it follows while it's in use, instead of a half
 ---@field info table
 ---@field hasWeapon boolean
 ---@field swinging boolean its swing is filling
@@ -71,6 +73,9 @@ Spinners.SCALE_MIN, Spinners.SCALE_MAX = 50, 300
 Spinners.OPACITY_MIN, Spinners.OPACITY_MAX = 10, 100
 Spinners.READY_OPACITY_MIN, Spinners.READY_OPACITY_MAX = 0, 100
 Spinners.PERCENT_STEP = 5
+-- The Cursor offsets' and Nameplate gap's limits, in points.
+Spinners.OFFSET_MIN, Spinners.OFFSET_MAX = -100, 100
+Spinners.GAP_MIN, Spinners.GAP_MAX = 0, 40
 
 -- Each spinner's setting keys, label and default location (an offset from the screen's center).
 Private.SPINNERS = {
@@ -87,6 +92,7 @@ Private.spinners = {} ---@type Spinner[]
 Private.bySwingType = {} ---@type table<number, Spinner>
 Private.inCombat = false
 Private.editing = false -- Edit Mode is open
+Private.rangedLast = false -- the ranged weapon swung last, so a shared circle shows it
 
 --- One of `spinner`'s settings.
 ---@param spinner Spinner
