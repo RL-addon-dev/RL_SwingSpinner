@@ -9,7 +9,8 @@ WoW Forever's gamepad reticle, and work with a mouse and keyboard or the gamepad
 
 1. Install it and log in. The main hand spinner is on by default, and shows while your next
    swing fills.
-2. Open Edit Mode to drag each spinner where you want it.
+2. Open Edit Mode to drag each spinner where you want it, or pick the Cursor or Nameplate style
+   in the settings to have them follow your pointer or your target.
 3. Change the rest in the settings: `/ss` or `/swingspinner`, the minimap's addon
    drawer, or Esc → Options → AddOns → Swing Spinner.
 
@@ -23,9 +24,9 @@ only show while you have a weapon equipped there. The main hand shows unarmed to
 
 ### Shown when you need them
 
-Under `Spinner Visibility`, tick any mix of `Enemy Targeted`, `In Combat` and `Swing Recharging`,
-or `Always`. By default, each spinner only shows while its swing recharges, like the gamepad UI's
-timer.
+Each spinner always shows while its swing recharges, like the gamepad UI's timer. Under
+`Between Swings`, pick when it stays up once its weapon is ready: `Never`, `In Combat` or
+`Always`. Then pick how it looks while it waits: full, empty or faded.
 
 `In Combat` turns on as soon as you start attacking, or as soon as an enemy attacks you. It
 doesn't wait for the first hit to land.
@@ -42,10 +43,27 @@ With `Combine With Main Hand` on the off hand tab, both hands share one circle, 
 UI. The off hand is the left half and the main hand the right. Without an off hand weapon, the
 main hand fills the whole circle.
 
-### Edit Mode
+The ranged tab has its own `Combine With Main Hand`. Melee and ranged attacks never swing at the
+same time, so the ranged spinner takes the whole circle over instead of half. The circle shows
+the weapon you attacked with last, in that weapon's color.
 
-Every spinner is placed in the game's Edit Mode. Click one there to change its size and opacity
-in place. `Reset Positions` in the settings puts them all back.
+### Three styles: fixed, cursor or nameplate
+
+Pick a `Style` at the top of the General tab. A preview shows the spinners in that spot, and
+only the chosen style's settings show under it.
+
+- **Fixed:** every spinner sits where you place it in the game's Edit Mode. Click one there to
+  change its size and opacity in place. `Reset Positions` puts them all back.
+- **Cursor:** the spinners follow your mouse pointer, at an offset you set. In the gamepad UI,
+  where the pointer is hidden, they use their fixed location.
+- **Nameplate:** the spinners sit beside your target's nameplate, on the side and at the gap you
+  set. Friendly targets only count with `Include Friendly Targets`. Without a nameplate to sit
+  beside, they hide.
+
+With Cursor and Nameplate, the spinners line up side by side in the order they appear. The first
+one sits nearest the pointer or nameplate, and the others close up as spinners before them hide.
+Nameplate addons work too. The spinners then sit beside the whole nameplate, which may not line
+up exactly with the addon's bar.
 
 ### The gamepad UI
 
@@ -62,36 +80,45 @@ The game's swing timer bars are left alone, so you can use them alongside the sp
 Everything is in `/ss` (also under Options → AddOns). The tables follow the tabs from top to
 bottom.
 
-**General: Spinner Visibility**
-
-A spinner shows while any ticked option is true, and only for weapons you have equipped.
-
-| Setting | Default | What it does |
-|---|---|---|
-| `Always` | Off | Spinners show all the time. The other options are turned off while it's ticked. |
-| `Enemy Targeted` | Off | Spinners show while an enemy you can attack is targeted. |
-| `In Combat` | Off | Spinners show while you're in combat, whether you start the fight or an enemy attacks you. |
-| `Swing Recharging` | On | Each spinner shows while its next swing fills. |
-
-**General**
+**General: Style**
 
 | Setting | Option | Default | What it does |
 |---|---|---|---|
-| `Idle Style` | `Empty` |  | A ready spinner shows only its background ring. |
-|  | `Fade` |  | A ready spinner shows a full circle at `Fade Opacity`. |
-|  | `Full` |  | A ready spinner shows a full circle. |
-|  | `Hidden` | Default | A ready spinner hides. |
-| `Fade Opacity` | Percent | 35% | How faded a ready spinner is. Shown with `Idle Style` set to `Fade`. |
+| `Style` | `Fixed` | Default | Spinners sit where you placed them in Edit Mode. |
+|  | `Cursor` |  | Spinners follow the mouse pointer. With a controller, they use their fixed location. |
+|  | `Nameplate` |  | Spinners sit beside your target's nameplate. |
+| `Horizontal Offset` | -100 to 100 | 24 | Cursor only. From the pointer's tip to the first spinner. |
+| `Vertical Offset` | -100 to 100 | -8 | Cursor only. From the pointer's tip to the spinners. |
+| `Side` | `Right` or `Left` | `Right` | Nameplate only. Which side of the nameplate the spinners sit on. |
+| `Gap` | 0 to 40 | 4 | Nameplate only. Points between the nameplate and the spinners. |
+| `Include Friendly Targets` | On or off | Off | Nameplate only. Spinners also sit beside friendly targets' nameplates. |
+| `Fixed Location` |  |  | Fixed only. Open Edit Mode to drag each spinner. Click one to change its size and opacity. |
+| `Reset Positions` | Button |  | Fixed only. Moves every spinner back to its default place. |
+
+**General: Behavior**
+
+The Style preview's spinner swings with these settings, so a change shows there at once.
+
+| Setting | Option | Default | What it does |
+|---|---|---|---|
 | `Spinner Behavior` | `Fill` | Default | A spinner fills as its swing comes round. |
 |  | `Drain` |  | A spinner starts full and empties. |
 | `Show Countdown` | On or off | Off | The seconds left, in the middle of each spinner. |
 
-**General: Position**
+**General: Between Swings**
 
-| Setting | What it does |
-|---|---|
-| `Edit Mode` | Open Edit Mode to drag each spinner. Click one to change its size and opacity. |
-| `Reset Positions` | Moves every spinner back to its default place. |
+Each spinner shows while its swing recharges. These say what it does once its weapon is ready,
+until the next swing. Only for weapons you have equipped.
+
+| Setting | Option | Default | What it does |
+|---|---|---|---|
+| `Show` | `Never` | Default | A spinner hides as soon as its weapon is ready. |
+|  | `In Combat` |  | It stays up while you're in combat, whether you start the fight or an enemy attacks you. |
+|  | `Always` |  | It stays up all the time. |
+| `Look` | `Full` | Default | A full circle. Shown unless `Show` is `Never`. |
+|  | `Empty` |  | Only its background ring. |
+|  | `Fade` |  | A full circle at `Fade Opacity`. |
+| `Fade Opacity` | Percent | 35% | How faded it is. Shown with `Look` set to `Fade`. |
 
 **Main Hand, Off Hand and Ranged**
 
@@ -100,19 +127,13 @@ Each tab has the same settings for its spinner.
 | Setting | Option | Default | What it does |
 |---|---|---|---|
 | `Enable` | On or off | On | Whether this spinner is used. |
-| `Combine With Main Hand` | On or off | Off | Off hand only. It shares the main hand's circle as its left half, with the main hand's place, size and opacity. |
+| `Combine With Main Hand` | On or off | Off | Off hand and ranged only. The off hand shares the main hand's circle as its left half. The ranged spinner shares the whole circle, which shows the weapon you attacked with last. Both use the main hand's place, size and opacity. |
 | `Default Color` | On or off | On for the main hand | Uses the game's own colors. |
 | `Color` | Color | Gold, orange, green | The spinner's color. Shown with `Default Color` off. |
 | `Size` | Percent | 100% | From 50% to 300%. |
 | `Opacity` | Percent | 100% | From 10% to 100%. |
 
 </details>
-
-## Moving from RL: QoL Tweaks
-
-The spinners used to be part of RL: QoL Tweaks. The first time this addon loads, it takes over
-their positions. If QoL Tweaks had turned the game's swing timer bars off, they're turned back on
-once.
 
 ## Development
 

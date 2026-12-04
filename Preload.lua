@@ -21,6 +21,28 @@ env.VERSION_STRING = tocVersion:find("^@") and "dev" or tocVersion
 -- but a wrong client would otherwise error on load.
 env.HAS_SWING_EVENTS = C_EventUtils ~= nil and C_EventUtils.IsEventValid("PLAYER_SWING")
 
+--- Whether WoW Forever's gamepad UI is on. The mouse cursor is hidden there.
+---@return boolean
+do
+    local C_InputInterfaceStyle = _G["C_InputInterfaceStyle"]
+    local InterfaceType = Enum and Enum["InputDeviceInterfaceType"]
+    function env.IsGamepadUI()
+        return C_InputInterfaceStyle ~= nil and InterfaceType ~= nil
+            and C_InputInterfaceStyle.GetCurrentStyle() == InterfaceType.Gamepad
+    end
+end
+
+-- Whether the client tells addons when the gamepad UI turns on or off. Only WoW Forever does.
+env.HAS_INTERFACE_TRANSITION = C_EventUtils ~= nil and C_EventUtils.IsEventValid("INPUT_DEVICE_INTERFACE_TRANSITION")
+
+--- Whether a controller drives the game: Forever's gamepad UI, or ConsolePort (loaded, with
+--- controller input on). Either way the mouse cursor is hidden or out of use.
+---@return boolean
+function env.UsesController()
+    if env.IsGamepadUI() then return true end
+    return _G["ConsolePort"] ~= nil and C_GamePad ~= nil and C_GamePad.IsEnabled() == true
+end
+
 -- The addon's own CallbackRegistry events. Not here are the settings window's events
 -- (Setting_Enum.Event, from AX_Settings) and a single setting changing (Config.OnChange).
 env.Event = Utils_Standard.Strict({

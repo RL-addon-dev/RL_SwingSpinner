@@ -17,29 +17,47 @@ L["Config - FillDirection"] = "Spinner Behavior"
 L["Config - FillDirection - 1"] = "Fill"
 L["Config - FillDirection - 2"] = "Drain"
 L["Config - General"] = "General"
+L["Config - Behavior"] = "Behavior"
 L["Config - ReadyOpacity"] = "Fade Opacity"
-L["Config - ReadyStyle"] = "Idle Style"
+
+-- Between Swings
+L["Config - BetweenSwings - Title"] = "Between Swings"
+L["Config - BetweenSwings"] = "Show"
+L["Config - BetweenSwings - 1"] = "Never"
+L["Config - BetweenSwings - 2"] = "In Combat"
+L["Config - BetweenSwings - 3"] = "Always"
+L["Config - BetweenSwings - Description"] = "When a spinner stays up once its weapon is ready."
+L["Config - ReadyStyle"] = "Look"
 L["Config - ReadyStyle - 1"] = "Empty"
 L["Config - ReadyStyle - 2"] = "Fade"
 L["Config - ReadyStyle - 3"] = "Full"
-L["Config - ReadyStyle - 4"] = "Hidden"
-L["Config - ReadyStyle - Description"] = "How a spinner looks once its weapon is ready to swing."
+L["Config - ReadyStyle - Description"] = "How a spinner looks between swings."
 
--- Spinner Visibility
-L["Config - ShowAlways"] = "Always"
-L["Config - ShowAlways - Description"] = "Spinners show all the time, for weapons you have equipped."
-L["Config - ShowInCombat"] = "In Combat"
-L["Config - ShowInCombat - Description"] =
-"Spinners show while you're in combat, whether you start the fight or an enemy attacks you."
-L["Config - ShowRecharging"] = "Swing Recharging"
-L["Config - ShowRecharging - Description"] = "Each spinner shows while its next swing fills."
-L["Config - ShowWhen"] = "Spinner Visibility"
-L["Config - ShowWithTarget"] = "Enemy Targeted"
-L["Config - ShowWithTarget - Description"] = "An enemy you can attack is targeted."
-
--- Position
-L["Config - Position"] = "Position"
-L["Config - Position - EditMode"] = "Edit Mode"
+-- Style
+L["Config - Style"] = "Style"
+L["Config - Style - Fixed"] = "Fixed"
+L["Config - Style - Fixed - Description"] = "The spinners stay where you place them in Edit Mode."
+L["Config - Style - Cursor"] = "Cursor"
+L["Config - Style - Cursor - Description"] =
+"The spinners follow your mouse pointer. With a controller, they use their fixed location."
+L["Config - Style - Nameplate"] = "Nameplate"
+L["Config - Style - Nameplate - Description"] = "The spinners sit beside your target's nameplate and move with it."
+L["Config - Style - Preview - Enemy"] = "Enemy"
+L["Config - Style - Preview - Hint"] = "Click to switch"
+L["Config - CursorOffsetX"] = "Horizontal Offset"
+L["Config - CursorOffsetX - Description"] = "From the pointer's tip to the first spinner. Higher is further right."
+L["Config - CursorOffsetY"] = "Vertical Offset"
+L["Config - CursorOffsetY - Description"] = "From the pointer's tip to the spinners. Higher is further up."
+L["Config - NameplateSide"] = "Side"
+L["Config - NameplateSide - 1"] = "Right"
+L["Config - NameplateSide - 2"] = "Left"
+L["Config - NameplateSide - Description"] = "Which side of the nameplate the spinners sit on."
+L["Config - NameplateGap"] = "Gap"
+L["Config - NameplateGap - Description"] = "Points between the nameplate and the spinners."
+L["Config - NameplateFriendly"] = "Include Friendly Targets"
+L["Config - NameplateFriendly - Description"] =
+"Spinners also sit beside friendly targets' nameplates. Off, they only follow enemies and neutral targets."
+L["Config - Position - EditMode"] = "Fixed Location"
 L["Config - Position - EditMode - Description"] =
 "Open Edit Mode to drag each spinner where you want it. Click one to change its size and opacity."
 L["Config - Position - Reset"] = "Reset Positions"
@@ -50,6 +68,10 @@ L["Config - CombineHands"] = "Combine With Main Hand"
 L["Config - CombineHands - Description"] =
 "Shares the main hand's circle as its left half. " ..
 "It uses the main hand's location, size and opacity."
+L["Config - CombineRanged"] = "Combine With Main Hand"
+L["Config - CombineRanged - Description"] =
+"Shares the main hand's circle, which shows the weapon you attacked with last. " ..
+"It uses the main hand's location, size and opacity, and keeps its own color."
 L["Config - Spinner - Color"] = "Color"
 L["Config - Spinner - GameColor"] = "Default Color"
 L["Config - Spinner - GameColor - Description"] = "Uses the game's own colors. Untick it to pick your own."

@@ -12,6 +12,7 @@ local CallbackRegistry = env.AX_Modules:Import("ax_modules\\callback-registry")
 local Setting_Define = env.AX_Modules:Import("@\\Setting\\Define")
 local Setting_Enum = env.AX_Modules:Import("@\\Setting\\Enum")
 local Spinners = env.AX_Modules:Import("@\\Spinners")
+local Preview = env.AX_Modules:Import("@\\Setting\\Preview")
 local Setting_Schema = env.AX_Modules:New("@\\Setting\\Schema")
 
 local WidgetType = Setting_Enum.WidgetType
@@ -20,12 +21,10 @@ local function RefreshShown()
     CallbackRegistry.Trigger(Setting_Enum.Event.Refresh)
 end
 
--- The other Spinner Visibility checkboxes are off while Always is ticked.
-local function IsAlways() return Config.Get(Config.Key.ShowAlways) == true end
-Config.OnChange(Config.Key.ShowAlways, RefreshShown)
-
--- Fade Opacity only shows with Idle Style = Fade.
-local function IsFaded() return Config.Get(Config.Key.ReadyStyle) == env.Enum.ReadyStyle.Faded end
+-- Look only shows while a spinner stays up between swings, and Fade Opacity only with Fade.
+local function StaysUp() return Config.Get(Config.Key.BetweenSwings) ~= env.Enum.BetweenSwings.Never end
+local function IsFaded() return StaysUp() and Config.Get(Config.Key.ReadyStyle) == env.Enum.ReadyStyle.Faded end
+Config.OnChange(Config.Key.BetweenSwings, RefreshShown)
 Config.OnChange(Config.Key.ReadyStyle, RefreshShown)
 
 
@@ -97,17 +96,40 @@ local function Percent(nameKey, key, min, max, showWhen)
     }
 end
 
+--- A slider row in points.
+---@param nameKey string
+---@param key string a Config.Key value
+---@param min number
+---@param max number
+---@param showWhen function
+---@return table
+local function Points(nameKey, key, min, max, showWhen)
+    return {
+        widgetName                 = L[nameKey],
+        widgetDescription          = Description(nameKey),
+        widgetType                 = WidgetType.Range,
+        widgetRange_min            = min,
+        widgetRange_max            = max,
+        widgetRange_step           = 1,
+        widgetRange_textFormatting = "%s",
+        key                        = key,
+        showWhen                   = showWhen
+    }
+end
+
 --- A button row. Its button's text is L[nameKey .. " - Button"].
 ---@param nameKey string
 ---@param onClick function
+---@param showWhen function?
 ---@return table
-local function Button(nameKey, onClick)
+local function Button(nameKey, onClick, showWhen)
     return {
         widgetName        = L[nameKey],
         widgetDescription = Description(nameKey),
         widgetType        = WidgetType.Button,
         widgetButton_text = L[nameKey .. " - Button"],
-        set               = onClick
+        set               = onClick,
+        showWhen          = showWhen
     }
 end
 
@@ -129,6 +151,8 @@ local function SpinnerTab(key, extra, hasOwnLook)
         widgetName = L["Spinner - " .. key],
         widgetType = WidgetType.Container,
         children   = {
+            -- Its preview, in the picked style. It folds away while the spinner is off.
+            { widgetType = WidgetType.Custom, widgetCustom_build = Preview.ForSpinner(key) },
             -- Its description says when this spinner shows.
             {
                 widgetName        = L["Config - Spinner - Enable"],
@@ -154,7 +178,7 @@ local function SpinnerTab(key, extra, hasOwnLook)
     }
     if extra then
         extra.showWhen = IsUsed
-        table.insert(settings.children, 2, extra)
+        table.insert(settings.children, 3, extra) -- after Enable
     end
     return {
         widgetName = L["Spinner - " .. key],
@@ -168,6 +192,19 @@ local function IsOffHandOwnLook()
     return not (Config.Get(Config.Key.CombineHands) and Config.Get(Config.Key.MainHand))
 end
 Config.OnChange(Config.Key.CombineHands, RefreshShown)
+
+-- The same for the ranged spinner.
+local function IsRangedOwnLook()
+    return not (Config.Get(Config.Key.CombineRanged) and Config.Get(Config.Key.MainHand))
+end
+Config.OnChange(Config.Key.CombineRanged, RefreshShown)
+
+-- Each style's rows only show while it's picked.
+local function IsStyle(style) return Config.Get(Config.Key.Placement) == style end
+local function IsCursor() return IsStyle(env.Enum.Placement.Cursor) end
+local function IsNameplate() return IsStyle(env.Enum.Placement.Nameplate) end
+local function IsFixed() return IsStyle(env.Enum.Placement.Fixed) end
+Config.OnChange(Config.Key.Placement, RefreshShown)
 
 --- An About tab text row, on the page's background.
 ---@param nameKey string
@@ -189,43 +226,54 @@ Setting_Schema.SCHEMA = {
         widgetType = WidgetType.Tab,
         children   = {
             {
-                widgetName = L["Config - ShowWhen"],
+                widgetName = L["Config - Style"],
                 widgetType = WidgetType.Container,
                 children   = {
-                    CheckButton("Config - ShowAlways", Config.Key.ShowAlways),
-                    CheckButton("Config - ShowWithTarget", Config.Key.ShowWithTarget, nil, IsAlways),
-                    CheckButton("Config - ShowInCombat", Config.Key.ShowInCombat, nil, IsAlways),
-                    CheckButton("Config - ShowRecharging", Config.Key.ShowRecharging, nil, IsAlways),
+                    { widgetType = WidgetType.Custom, widgetCustom_build = Preview.Build },
+                    -- Cursor
+                    Points("Config - CursorOffsetX", Config.Key.CursorOffsetX,
+                        Spinners.OFFSET_MIN, Spinners.OFFSET_MAX, IsCursor),
+                    Points("Config - CursorOffsetY", Config.Key.CursorOffsetY,
+                        Spinners.OFFSET_MIN, Spinners.OFFSET_MAX, IsCursor),
+                    -- Nameplate
+                    Dropdown("Config - NameplateSide", Config.Key.NameplateSide, 2, IsNameplate),
+                    Points("Config - NameplateGap", Config.Key.NameplateGap,
+                        Spinners.GAP_MIN, Spinners.GAP_MAX, IsNameplate),
+                    CheckButton("Config - NameplateFriendly", Config.Key.NameplateFriendly, IsNameplate),
+                    -- Fixed
+                    {
+                        widgetName        = L["Config - Position - EditMode"],
+                        widgetDescription = Description("Config - Position - EditMode"),
+                        widgetType        = WidgetType.Text,
+                        showWhen          = IsFixed
+                    },
+                    Button("Config - Position - Reset", Spinners.ResetPositions, IsFixed),
                 }
             },
             {
-                widgetName = L["Config - General"],
+                widgetName = L["Config - Behavior"],
                 widgetType = WidgetType.Container,
                 children   = {
-                    Dropdown("Config - ReadyStyle", Config.Key.ReadyStyle, 4),
-                    Percent("Config - ReadyOpacity", Config.Key.ReadyOpacity,
-                        Spinners.READY_OPACITY_MIN, Spinners.READY_OPACITY_MAX, IsFaded),
                     Dropdown("Config - FillDirection", Config.Key.FillDirection, 2),
                     CheckButton("Config - Countdown", Config.Key.Countdown),
                 }
             },
             {
-                widgetName = L["Config - Position"],
+                widgetName = L["Config - BetweenSwings - Title"],
                 widgetType = WidgetType.Container,
                 children   = {
-                    {
-                        widgetName        = L["Config - Position - EditMode"],
-                        widgetDescription = Description("Config - Position - EditMode"),
-                        widgetType        = WidgetType.Text
-                    },
-                    Button("Config - Position - Reset", Spinners.ResetPositions),
+                    Dropdown("Config - BetweenSwings", Config.Key.BetweenSwings, 3),
+                    -- Hidden, the last of Look's choices, is left out (Between Swings = Never).
+                    Dropdown("Config - ReadyStyle", Config.Key.ReadyStyle, 3, StaysUp),
+                    Percent("Config - ReadyOpacity", Config.Key.ReadyOpacity,
+                        Spinners.READY_OPACITY_MIN, Spinners.READY_OPACITY_MAX, IsFaded),
                 }
             },
         }
     },
     SpinnerTab("MainHand"),
     SpinnerTab("OffHand", CheckButton("Config - CombineHands", Config.Key.CombineHands), IsOffHandOwnLook),
-    SpinnerTab("Ranged"),
+    SpinnerTab("Ranged", CheckButton("Config - CombineRanged", Config.Key.CombineRanged), IsRangedOwnLook),
     {
         widgetName         = L["Config - About"],
         widgetType         = WidgetType.Tab,

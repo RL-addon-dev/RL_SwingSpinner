@@ -9,8 +9,8 @@
 
         RL_SwingSpinnerDB              settings
         RL_SwingSpinnerDB_Persistent   the spinners' positions, the settings window's
-                                             position, and whether an earlier version turned the
-                                             game's swing timer bars off
+                                             position, and which migrations (Migrations\) have
+                                             run
 ]]
 
 local env = select(2, ...)
@@ -37,12 +37,35 @@ Enum.FillDirection = {
     Drain = 2
 }
 
--- Idle Style (ReadyStyle): what a spinner looks like once its weapon is ready to swing.
+-- Style (Placement): where the spinners sit. At a fixed location placed in Edit Mode, beside the
+-- cursor, or beside the target's nameplate. They're the style cards' order, not a dropdown's.
+Enum.Placement = {
+    Fixed     = 1,
+    Cursor    = 2,
+    Nameplate = 3
+}
+
+-- Nameplate Side (NameplateSide): which side of the nameplate the spinners sit on.
+Enum.Side = {
+    Right = 1,
+    Left  = 2
+}
+
+
+-- Between Swings (BetweenSwings): when a spinner stays up once its weapon is ready to swing,
+-- until the next swing.
+Enum.BetweenSwings = {
+    Never  = 1,
+    Combat = 2,
+    Always = 3
+}
+
+-- Look (ReadyStyle): how a spinner looks between swings, while it stays up.
 Enum.ReadyStyle = {
     Empty  = 1,
     Faded  = 2, -- the full circle at Fade Opacity
     Full   = 3,
-    Hidden = 4
+    Hidden = 4  -- no longer a choice. Between Swings = Never took its place.
 }
 
 
@@ -69,16 +92,22 @@ local SPINNER_DEFAULTS = {
 
 -- Settings every spinner shares.
 local DB_DEFAULTS = {
-    -- Spinner Visibility: the spinners show while any of these that's ticked is true.
-    ShowInCombat   = false,
-    ShowWithTarget = false, -- an enemy you could attack is targeted
-    ShowRecharging = true,  -- each spinner while its swing is filling
-    ShowAlways     = false,
+    -- Each spinner shows while its swing is filling, and between swings as BetweenSwings says.
+    BetweenSwings = Enum.BetweenSwings.Never,
     FillDirection = Enum.FillDirection.Fill,
-    ReadyStyle   = Enum.ReadyStyle.Hidden,
-    ReadyOpacity = 35,    -- percent, a ready spinner's opacity with Idle Style = Fade
+    ReadyStyle   = Enum.ReadyStyle.Full,
+    ReadyOpacity = 35,    -- percent, a ready spinner's opacity with Look = Fade
     Countdown    = false, -- seconds left, in the middle of the circle
     CombineHands = false, -- the off hand is the main hand's circle's left half
+    CombineRanged = false, -- the ranged spinner shares the main hand's circle
+    Placement    = Enum.Placement.Fixed,
+    -- Cursor style: from the cursor's tip to the row's left edge, in points.
+    CursorOffsetX = 24,
+    CursorOffsetY = -8,
+    -- Nameplate style.
+    NameplateSide     = Enum.Side.Right,
+    NameplateGap      = 4, -- points from the nameplate
+    NameplateFriendly = false, -- friendly targets' nameplates count too
 }
 for _, spinner in ipairs(SPINNER_KEYS) do
     for setting, value in pairs(SPINNER_DEFAULTS) do DB_DEFAULTS[spinner .. setting] = value end
@@ -88,7 +117,7 @@ for _, spinner in ipairs(SPINNER_KEYS) do
 end
 
 -- The keys settings are saved under, one per default above. Pass them to Config.Get / Set /
--- OnChange (below) and the schema's `key`: Config.Get(Config.Key.ShowAlways).
+-- OnChange (below) and the schema's `key`: Config.Get(Config.Key.BetweenSwings).
 local Key = {}
 for name in pairs(DB_DEFAULTS) do Key[name] = name end
 Config.Key = Utils_Standard.Strict(Key, "setting key")
@@ -96,88 +125,35 @@ Config.Key = Utils_Standard.Strict(Key, "setting key")
 Config.DB = nil
 Config.DBPersistent = nil
 
---- Takes over what RL: QoL Tweaks saved, from when the spinners were part of it. It loads first
---- (the .toc's OptionalDeps), so its saved variables are there. Its swing timer keys are cleared.
---- If it turned the game's swing timer bars off, they're turned back on (Spinners.lua).
-local function MigrateFromQoLTweaks()
-    local persistent = Config.DBPersistent:GetData()
-    local old = _G["RL_QoLTweaksDB"]
-    if type(old) == "table" then
-        if old.hidBarTimer then persistent.hidBarTimer = true end
-        if not persistent.migrated and type(old.swingTimerPositions) == "table" then
-            persistent.positions = CopyTable(old.swingTimerPositions)
+local MIGRATIONS = {} -- in the order Migrations.xml loads them
+
+--- Registers a saved-data migration (one file in Migrations\). It runs once, when the saved
+--- variables load, and is remembered by its flag in the persistent table.
+---@param migration { flag: string, run: fun(data: table, persistent: table) }
+function Config.RegisterMigration(migration)
+    assert(type(migration.flag) == "string" and type(migration.run) == "function",
+        "migration needs a flag and run")
+    for _, existing in ipairs(MIGRATIONS) do
+        assert(existing.flag ~= migration.flag, "migration flag used twice: " .. migration.flag)
+    end
+    MIGRATIONS[#MIGRATIONS + 1] = migration
+end
+
+local function RunMigrations()
+    local data, persistent = Config.DB:GetData(), Config.DBPersistent:GetData()
+    for _, migration in ipairs(MIGRATIONS) do
+        if not persistent[migration.flag] then
+            persistent[migration.flag] = true
+            migration.run(data, persistent)
         end
-        old.swingTimers, old.swingTimerPositions, old.hidBarTimer = nil, nil, nil
-        old.swingTimer, old.swingTimerX, old.swingTimerY = nil, nil, nil
     end
-    persistent.migrated = true
-end
-
---- Show When, When Ready and Countdown were briefly set per spinner. The main hand's are kept,
---- as the shared ones.
-local function MigrateSharedSettings()
-    local data = Config.DB:GetData()
-    for _, setting in ipairs({ "ShowWhen", "ReadyStyle", "Countdown" }) do
-        if data[setting] == nil then data[setting] = data["MainHand" .. setting] end
-        for _, spinner in ipairs({ "MainHand", "OffHand", "Ranged" }) do data[spinner .. setting] = nil end
-    end
-    -- Settings that were removed, including the cast spinners'.
-    data.Enabled, data.HideBarTimers, data.Scale, data.Opacity, data.DimOutOfRange = nil, nil, nil, nil, nil
-    data.HideCastBar = nil
-    for _, setting in ipairs({ "", "Color", "Scale", "Opacity", "SpellName" }) do
-        data["PetCast" .. setting], data["PlayerCast" .. setting] = nil, nil
-    end
-end
-
--- When Ready's choices were once Full, Empty, Hidden, Faded. Saved choices are their positions,
--- so they're moved to the same choice in the new order, once.
-local OLD_READY_STYLES = { Enum.ReadyStyle.Full, Enum.ReadyStyle.Empty, Enum.ReadyStyle.Hidden, Enum.ReadyStyle.Faded }
-
-local function MigrateReadyStyleOrder()
-    local persistent = Config.DBPersistent:GetData()
-    if persistent.readyStyleSorted then return end
-    local data = Config.DB:GetData()
-    if data.ReadyStyle ~= nil then data.ReadyStyle = OLD_READY_STYLES[data.ReadyStyle] end
-    persistent.readyStyleSorted = true
-end
-
---- Shown When was a dropdown, saved as its choice's position: Combat, Combat/Target, then Always.
---- Auto Attack came in third for a while (showWhenSorted). Its choice becomes the checkboxes,
---- and Auto Attack becomes Swing Recharging, which replaced it.
-local function MigrateShowWhen()
-    local data = Config.DB:GetData()
-    local persistent = Config.DBPersistent:GetData()
-    local choice = data.ShowWhen
-    if choice ~= nil then
-        if choice == 3 and not persistent.showWhenSorted then choice = 4 end
-        data.ShowInCombat = choice == 1 or choice == 2
-        data.ShowWithTarget = choice == 2
-        data.ShowRecharging = choice == 3
-        data.ShowAlways = choice == 4
-    end
-    if data.ShowAutoAttack ~= nil then data.ShowRecharging = data.ShowAutoAttack end
-    data.ShowWhen, data.ShowAutoAttack, persistent.showWhenSorted = nil, nil, nil
-end
-
---- The settings' color picker used to save each color as soon as it was shown, so the defaults
---- of the time stuck. Saved colors are cleared once, so the current defaults apply.
-local function ClearSavedColors()
-    local persistent = Config.DBPersistent:GetData()
-    if persistent.savedColorsCleared then return end
-    local data = Config.DB:GetData()
-    for _, spinner in ipairs(SPINNER_KEYS) do data[spinner .. "Color"] = nil end
-    persistent.savedColorsCleared = true
 end
 
 --- Loads the saved variables with their defaults, then fires env.Event.DatabaseReady.
 function Config.LoadDB()
     Config.DB = SavedVariables.RegisterDatabase(NAME).defaults(DB_DEFAULTS)
     Config.DBPersistent = SavedVariables.RegisterDatabase(NAME_PERSISTENT).defaults({})
-    MigrateFromQoLTweaks()
-    MigrateSharedSettings()
-    MigrateReadyStyleOrder()
-    MigrateShowWhen()
-    ClearSavedColors()
+    RunMigrations()
 
     CallbackRegistry.Trigger(env.Event.DatabaseReady)
 end
