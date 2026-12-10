@@ -44,6 +44,16 @@ local HINT_ALPHA, HINT_ALPHA_HOVER = 0.35, 0.7
 
 
 
+--- Lifts a scene's spinners into the settings' strata, since the spinner art is made for the
+--- world's. A spinner stacked inside another goes on top of it.
+---@param scene StyleScene
+local function Lift(scene)
+    for i, spinner in ipairs({ scene.spinner, scene.partner }) do
+        spinner:SetFrameStrata(scene:GetFrameStrata())
+        spinner:SetFrameLevel(scene:GetFrameLevel() + 2 + i + (spinner.inset and 2 or 0))
+    end
+end
+
 --- The style after the picked one, back to the first after the last.
 ---@return number index into STYLES
 local function NextStyle()
@@ -91,12 +101,11 @@ local function New(parent, tab, key, picker)
         scene:SetFrameLevel(stage:GetFrameLevel() + 2)
         scene:SetClipsChildren(true)
         scene.key = key
+        scene.style = style.value
         Scenes[style.key](scene)
-        -- The spinner art is made for the world, a low strata, so it's lifted into the settings'.
         scene:SetScript("OnShow", function(self)
-            for i, spinner in ipairs({ self.spinner, self.partner }) do
-                spinner:SetFrameStrata(self:GetFrameStrata())
-                spinner:SetFrameLevel(self:GetFrameLevel() + 2 + i)
+            Lift(self)
+            for _, spinner in ipairs({ self.spinner, self.partner }) do
                 -- A fresh swing each time it shows.
                 spinner.swinging, spinner.restUntil = false, 0
             end
@@ -190,6 +199,7 @@ local function New(parent, tab, key, picker)
         for _, style in ipairs(STYLES) do
             local scene = scenes[style.value]
             Arrange(scene)
+            Lift(scene)
             RefreshSwing(scene.spinner)
             RefreshSwing(scene.partner)
             scene:SetShown(style.value == picked)

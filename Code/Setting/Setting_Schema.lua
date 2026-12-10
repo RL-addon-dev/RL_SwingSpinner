@@ -193,15 +193,23 @@ local function SpinnerTab(key, extra, hasOwnLook)
     }
 end
 
+--- Whether Stack Spinners puts the off hand and ranged spinners in the main hand's circle.
+---@return boolean
+local function IsStacked()
+    return Config.Get(Config.Key.Placement) == env.Enum.Placement.Cursor and Config.Get(Config.Key.CursorStack)
+        and Config.Get(Config.Key.MainHand)
+end
+Config.OnChange(Config.Key.CursorStack, RefreshShown)
+
 -- The off hand's own size and opacity hide while it's combined with the main hand, whose apply.
 local function IsOffHandOwnLook()
-    return not (Config.Get(Config.Key.CombineHands) and Config.Get(Config.Key.MainHand))
+    return not (Config.Get(Config.Key.CombineHands) and Config.Get(Config.Key.MainHand)) and not IsStacked()
 end
 Config.OnChange(Config.Key.CombineHands, RefreshShown)
 
 -- The same for the ranged spinner.
 local function IsRangedOwnLook()
-    return not (Config.Get(Config.Key.CombineRanged) and Config.Get(Config.Key.MainHand))
+    return not (Config.Get(Config.Key.CombineRanged) and Config.Get(Config.Key.MainHand)) and not IsStacked()
 end
 Config.OnChange(Config.Key.CombineRanged, RefreshShown)
 
@@ -241,6 +249,7 @@ Setting_Schema.SCHEMA = {
                         Spinners.OFFSET_MIN, Spinners.OFFSET_MAX, IsCursor),
                     Points("Config - CursorOffsetY", Config.Key.CursorOffsetY,
                         Spinners.OFFSET_MIN, Spinners.OFFSET_MAX, IsCursor),
+                    CheckButton("Config - CursorStack", Config.Key.CursorStack, IsCursor),
                     -- Nameplate
                     Dropdown("Config - NameplateSide", Config.Key.NameplateSide, 2, IsNameplate),
                     Points("Config - NameplateGap", Config.Key.NameplateGap,

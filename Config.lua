@@ -112,6 +112,7 @@ local DB_DEFAULTS = {
     -- Cursor style: from the cursor's tip to the row's left edge, in points.
     CursorOffsetX = 24,
     CursorOffsetY = -8,
+    CursorStack   = false,
     -- Nameplate style.
     NameplateSide     = Enum.Side.Right,
     NameplateGap      = 4, -- points from the nameplate

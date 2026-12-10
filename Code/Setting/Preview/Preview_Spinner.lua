@@ -149,15 +149,34 @@ end
 
 --- Lays a scene's spinners out as Combine With Main Hand does (Private.RefreshLayout): the off
 --- hand is the left half of the main hand's circle, with the main hand's size and opacity, and a
---- combined ranged spinner takes the main hand's whole circle. Then sizes them from Size.
+--- combined ranged spinner takes the main hand's whole circle. Then sizes them from Size. With
+--- Stack Spinners, the Cursor scene stacks a pair that isn't combined, as in game.
 ---@param scene StyleScene
 local function Arrange(scene)
     local spinner, partner = scene.spinner, scene.partner
     local key = spinner.info.key
+    spinner.follows, partner.follows = nil, nil
+    spinner.inset, partner.inset = nil, nil
     local split = key ~= "Ranged" and Config.Get(Config.Key.CombineHands) == true
         and IsUsed("MainHand") and IsUsed("OffHand")
     local shares = key == "Ranged" and Config.Get(Config.Key.CombineRanged) == true and IsUsed("MainHand")
-    spinner.follows, partner.follows = nil, nil
+    local stacked = not (split or shares) and scene.style == env.Enum.Placement.Cursor
+        and Config.Get(Config.Key.CursorStack) == true
+        and IsUsed("MainHand") and IsUsed(key == "MainHand" and "OffHand" or key)
+    if stacked then
+        local outer, inner = partner, spinner
+        if key == "MainHand" then outer, inner = spinner, partner end
+        SetSide(outer, "Full")
+        SetSide(inner, "Full")
+        inner.follows, inner.inset = outer, Private.STACK_INSETS[1]
+        spinner.shares = false
+        partner:Show()
+        local size = Clamp(SPINNER_SIZE * Config.Get(Private.KeyOf(outer, "Scale")) / 100, SPINNER_SIZE_MIN,
+            SPINNER_SIZE_MAX)
+        outer:SetSize(size, size)
+        inner:SetSize(size * inner.inset, size * inner.inset)
+        return
+    end
     if split then
         local main, off = spinner, partner
         if key == "OffHand" then main, off = partner, spinner end

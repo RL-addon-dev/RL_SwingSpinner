@@ -61,6 +61,10 @@ L["Config - CursorOffsetX"] = "Horizontal Offset"
 L["Config - CursorOffsetX - Description"] = "From the pointer's tip to the first spinner. Higher is further right."
 L["Config - CursorOffsetY"] = "Vertical Offset"
 L["Config - CursorOffsetY - Description"] = "From the pointer's tip to the spinners. Higher is further up."
+L["Config - CursorStack"] = "Stack Spinners"
+L["Config - CursorStack - Description"] =
+"The off hand and ranged spinners sit inside the main hand's circle, at its size and opacity. " ..
+"Spinners combined with the main hand stay in its circle."
 L["Config - NameplateSide"] = "Side"
 L["Config - NameplateSide - 1"] = "Right"
 L["Config - NameplateSide - 2"] = "Left"

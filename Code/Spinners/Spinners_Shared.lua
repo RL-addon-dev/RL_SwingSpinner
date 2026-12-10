@@ -61,6 +61,7 @@ local Private = env.AX_Modules:New("@\\Spinners\\Private")
 ---@field parts SpinnerParts the one of `sides` it's drawn as
 ---@field follows Spinner? the spinner it sits on, with its size and opacity (Combine With Main Hand)
 ---@field shares boolean? it takes over the circle it follows while it's in use, instead of a half
+---@field inset number? its size inside the circle it follows, a fraction of it (Stack Spinners)
 ---@field info table
 ---@field hasWeapon boolean
 ---@field swinging boolean its swing is filling
@@ -78,6 +79,7 @@ Spinners.PERCENT_STEP = 5
 -- The Cursor offsets' and Nameplate gap's limits, in points.
 Spinners.OFFSET_MIN, Spinners.OFFSET_MAX = -100, 100
 Spinners.GAP_MIN, Spinners.GAP_MAX = 0, 40
+Private.STACK_INSETS = { 0.7, 0.45 }
 
 -- Each spinner's setting keys, label and default location (an offset from the screen's center).
 Private.SPINNERS = {
