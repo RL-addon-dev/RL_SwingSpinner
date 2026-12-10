@@ -50,16 +50,21 @@ function Scenes.Cursor(scene)
     arrow:SetTexture("Interface\\CURSOR\\Point")
     arrow:SetAllPoints()
     local spinner = AddSpinners(scene)
+    pointer:SetFrameLevel(scene:GetFrameLevel() + 10)
     local elapsed = 0
     local function Place()
         local x = -40 + math.sin(elapsed * 0.9) * 30
         local y = SCENE_DROP + 14 + math.sin(elapsed * 1.7) * 10
         pointer:ClearAllPoints()
         pointer:SetPoint("TOPLEFT", scene, "CENTER", x, y)
+        spinner:ClearAllPoints()
+        if Shared.IsCentered() then
+            spinner:SetPoint("CENTER", pointer, "TOPLEFT", 0, 0)
+            return
+        end
         local offsetX = Clamp(Config.Get(Config.Key.CursorOffsetX), -CURSOR_REACH_X, CURSOR_REACH_X)
         local offsetY = Clamp(Config.Get(Config.Key.CursorOffsetY), -CURSOR_REACH_Y, CURSOR_REACH_Y)
         local width = math.max(spinner:GetWidth(), scene.partner:IsShown() and scene.partner:GetWidth() or 0)
-        spinner:ClearAllPoints()
         spinner:SetPoint("CENTER", pointer, "TOPLEFT", offsetX + width / 2, offsetY)
     end
     scene:SetScript("OnUpdate", function(_, delta)

@@ -15,12 +15,14 @@ local Config = env.Config
 local Private = env.AX_Modules:Import("@\\Spinners\\Private")
 
 local SPINNER_GAP = 4 -- points between attached spinners
+local CURSOR_STRATA = "HIGH"
 
 local anchor = CreateFrame("Frame", nil, UIParent)
 anchor:SetSize(1, 1)
 local watcher = CreateFrame("Frame")
 local attached = false -- the spinners sit at the anchor, not their fixed location
 local stacked = false
+local centered = false
 local leftward = false -- the row grows to the left of the anchor (Nameplate Side = Left)
 local row = {} ---@type Spinner[] the attached spinners showing, in the order they appeared
 local followed = nil ---@type ScriptRegion? the part of the target's nameplate the anchor sits beside
@@ -66,12 +68,17 @@ local function TargetPlate(gone)
     return (healthBar and healthBar.bgTexture) or bars or unitFrame
 end
 
+--- Moves the anchor to the cursor's tip, past it by the Cursor offsets unless the stack is
+--- centered on it (Center on Pointer).
 local function FollowCursor()
     local x, y = GetCursorPosition()
     local scale = UIParent:GetEffectiveScale()
+    x, y = x / scale, y / scale
+    if not centered then
+        x, y = x + Config.Get(Config.Key.CursorOffsetX), y + Config.Get(Config.Key.CursorOffsetY)
+    end
     anchor:ClearAllPoints()
-    anchor:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x / scale + Config.Get(Config.Key.CursorOffsetX),
-        y / scale + Config.Get(Config.Key.CursorOffsetY))
+    anchor:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x, y)
 end
 
 --- Moves the anchor when the part of the target's nameplate to sit beside changes.
@@ -110,6 +117,10 @@ function Private.RefreshPlacement(gone)
     leftward = watching and Config.Get(Config.Key.NameplateSide) == env.Enum.Side.Left
     local plate = watching and TargetPlate(gone) or nil
     followed = plate
+    stacked = cursor and Config.Get(Config.Key.CursorStack) == true
+    local main = Private.bySwingType[Private.PlayerSwingType.MainHand]
+    centered = stacked and Config.Get(Config.Key.CursorCenter) == true and main ~= nil and Private.IsUsed(main)
+    for _, spinner in ipairs(Private.spinners) do spinner:SetFrameStrata(cursor and CURSOR_STRATA or "LOW") end
 
     -- A nameplate can finish its layout after its events, and its level indicator can come and
     -- go, so the part to sit beside is checked each frame.
@@ -126,7 +137,6 @@ function Private.RefreshPlacement(gone)
         end
     end
     attached = cursor or plate ~= nil
-    stacked = cursor and Config.Get(Config.Key.CursorStack) == true
     Private.RefreshLayout()
     for _, spinner in ipairs(Private.spinners) do Private.Place(spinner) end
     Private.RefreshShown()
@@ -159,7 +169,9 @@ function Private.PlaceAttached(spinner)
         x = x + other:GetWidth() * other:GetScale() + SPINNER_GAP
     end
     local scale = spinner:GetScale()
-    if leftward then
+    if centered then
+        spinner:SetPoint("CENTER", anchor, "CENTER", x / scale, 0)
+    elseif leftward then
         spinner:SetPoint("RIGHT", anchor, "CENTER", -x / scale, 0)
     else
         spinner:SetPoint("LEFT", anchor, "CENTER", x / scale, 0)
