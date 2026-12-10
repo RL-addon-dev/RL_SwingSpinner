@@ -25,6 +25,7 @@ local NAMEPLATE_GAP_MAX = 30
 
 ---@class StyleScene : Frame
 ---@field key string the spinner it shows: "MainHand", "OffHand" or "Ranged"
+---@field style number its env.Enum.Placement value
 ---@field spinner PreviewSpinner that spinner
 ---@field partner PreviewSpinner the spinner it shares a circle with, on top of it while it does
 ---@field Refresh fun(self: StyleScene)? follows the settings it shows
@@ -57,8 +58,9 @@ function Scenes.Cursor(scene)
         pointer:SetPoint("TOPLEFT", scene, "CENTER", x, y)
         local offsetX = Clamp(Config.Get(Config.Key.CursorOffsetX), -CURSOR_REACH_X, CURSOR_REACH_X)
         local offsetY = Clamp(Config.Get(Config.Key.CursorOffsetY), -CURSOR_REACH_Y, CURSOR_REACH_Y)
+        local width = math.max(spinner:GetWidth(), scene.partner:IsShown() and scene.partner:GetWidth() or 0)
         spinner:ClearAllPoints()
-        spinner:SetPoint("LEFT", pointer, "TOPLEFT", offsetX, offsetY)
+        spinner:SetPoint("CENTER", pointer, "TOPLEFT", offsetX + width / 2, offsetY)
     end
     scene:SetScript("OnUpdate", function(_, delta)
         elapsed = elapsed + delta

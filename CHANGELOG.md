@@ -3,6 +3,7 @@
 ## v1.2.0
 
 - New Out of Range setting in the General tab. While your target is out of a weapon's reach, its spinner can turn a color, fade or hide, your choice.
+- New Stack Spinners option for the Cursor style. The off hand and ranged spinners sit inside the main hand's circle.
 
 ## v1.1.0
 

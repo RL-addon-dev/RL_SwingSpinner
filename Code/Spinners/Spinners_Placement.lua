@@ -20,6 +20,7 @@ local anchor = CreateFrame("Frame", nil, UIParent)
 anchor:SetSize(1, 1)
 local watcher = CreateFrame("Frame")
 local attached = false -- the spinners sit at the anchor, not their fixed location
+local stacked = false
 local leftward = false -- the row grows to the left of the anchor (Nameplate Side = Left)
 local row = {} ---@type Spinner[] the attached spinners showing, in the order they appeared
 local followed = nil ---@type ScriptRegion? the part of the target's nameplate the anchor sits beside
@@ -125,8 +126,17 @@ function Private.RefreshPlacement(gone)
         end
     end
     attached = cursor or plate ~= nil
+    stacked = cursor and Config.Get(Config.Key.CursorStack) == true
+    Private.RefreshLayout()
     for _, spinner in ipairs(Private.spinners) do Private.Place(spinner) end
     Private.RefreshShown()
+end
+
+--- Whether the spinners stack inside the main hand's circle now (Stack Spinners). Only while
+--- they follow the cursor, so not in Edit Mode or with a controller.
+---@return boolean
+function Private.StacksSpinners()
+    return stacked
 end
 
 --- Whether Nameplate hides the spinners, since the target has no nameplate to sit beside. Edit

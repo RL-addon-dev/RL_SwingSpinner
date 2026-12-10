@@ -127,6 +127,25 @@ end
 -- The settings' previews split their circles the same way (Preview_Spinner.lua).
 Private.SetSide = SetSide
 
+--- Stack Spinners: the off hand and ranged spinners that aren't combined with the main hand sit
+--- inside its circle, the off hand first, each a whole circle at a fraction of its size. A ring
+--- without a weapon is left for the next spinner.
+---@param main Spinner
+---@param off Spinner
+---@param ranged Spinner
+local function StackInside(main, off, ranged)
+    local ring = 1
+    for _, spinner in ipairs({ off, ranged }) do
+        local stacks = not spinner.follows and Private.IsUsed(main) and Private.IsUsed(spinner)
+        if stacks then
+            spinner.follows = main
+            spinner.inset = Private.STACK_INSETS[ring]
+            spinner:SetFrameLevel(main:GetFrameLevel() + ring)
+            if spinner.hasWeapon then ring = ring + 1 end
+        end
+    end
+end
+
 --- With Combine With Main Hand, the off hand follows the main hand, on top of it with its size
 --- and opacity. While an off hand weapon is equipped (or in Edit Mode) they split the circle like
 --- the gamepad UI's: the off hand is the left half and the main hand the right.
@@ -139,16 +158,24 @@ function Private.RefreshLayout()
     local off = Private.bySwingType[swingType.OffHand]
     local ranged = Private.bySwingType[swingType.Ranged]
     if not (main and off and ranged) then return end
+    local before = { off.follows, ranged.follows, off.inset, ranged.inset }
     local follows = Config.Get(Config.Key.CombineHands) and Private.IsUsed(main) and Private.IsUsed(off)
     local split = follows and (off.hasWeapon or Private.editing)
     SetSide(main, split and "Right" or "Full")
     SetSide(off, follows and "Left" or "Full")
     local shares = Config.Get(Config.Key.CombineRanged) and Private.IsUsed(main) and Private.IsUsed(ranged)
-    local changed = (off.follows ~= nil) ~= (follows == true) or (ranged.follows ~= nil) ~= (shares == true)
     off.follows = follows and main or nil
     ranged.follows = shares and main or nil
     ranged.shares = shares == true
-    if changed then Private.RefreshLook() end
+    off.inset, ranged.inset = nil, nil
+    if Private.StacksSpinners() then StackInside(main, off, ranged) end
+    local after = { off.follows, ranged.follows, off.inset, ranged.inset }
+    for i = 1, 4 do
+        if before[i] ~= after[i] then
+            Private.RefreshLook()
+            return
+        end
+    end
 end
 
 --- Whether `spinner` gives way on a circle shared with the ranged spinner. The circle shows the
@@ -264,7 +291,7 @@ end
 function Private.RefreshLook()
     Private.RefreshLayout()
     for _, spinner in ipairs(Private.spinners) do
-        spinner:SetScale(Config.Get(KeyOf(Private.LookOf(spinner), "Scale")) / 100)
+        spinner:SetScale(Config.Get(KeyOf(Private.LookOf(spinner), "Scale")) / 100 * (spinner.inset or 1))
         Private.RefreshAlpha(spinner)
         Private.Place(spinner)
         Private.Tint(spinner)
