@@ -14,6 +14,7 @@ local Private = env.AX_Modules:Import("@\\Spinners\\Private")
 local function Refresh()
     local on = Private.IsOn()
     Private.RefreshSwingEvents(on)
+    Private.RefreshRangeEvents(on)
     if not on then
         for _, spinner in ipairs(Private.spinners) do Private.ShowReady(spinner) end
     end
@@ -44,6 +45,7 @@ local function CreateSpinner(info)
     spinner.hasWeapon = false
     spinner.swinging = false
     spinner.draining = false
+    spinner.outOfRange = false
     spinner.startTime, spinner.endTime = 0, 0
     spinner:SetDontSavePosition(true)
     Private.SetUpFonts(spinner)

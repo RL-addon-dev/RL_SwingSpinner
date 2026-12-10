@@ -7,6 +7,7 @@
         Spinners_Display.lua    how a spinner looks and when it shows
         Spinners_Placement.lua  following the cursor or the target's nameplate (Placement)
         Spinners_Swing.lua      swing timers (PLAYER_SWING)
+        Spinners_Range.lua      whether each weapon can reach your target (Out of Range)
         Spinners_EditMode.lua   dragging in Edit Mode, and the size and opacity dialog
         Spinners_Reticle.lua    hiding the gamepad UI's own swing timer
         Spinners.lua            creating the spinners, and applying the settings
@@ -66,6 +67,7 @@ local Private = env.AX_Modules:New("@\\Spinners\\Private")
 ---@field draining boolean the circle empties instead of filling (Spinner Behavior)
 ---@field startTime number when the swing started
 ---@field endTime number when the swing is ready, for the countdown
+---@field outOfRange boolean its weapon can't reach your target
 ---@field selection SpinnerSelection?
 
 -- The Size and Opacity sliders' limits, in percent, in the settings and Edit Mode's dialog.

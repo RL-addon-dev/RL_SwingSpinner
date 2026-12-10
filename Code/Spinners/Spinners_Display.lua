@@ -51,11 +51,14 @@ function Private.SetUpSides(spinner)
 end
 
 --- Tints a spinner's circle, glow and tip with its Color setting, or leaves the game's own art
---- with Default Color.
+--- with Default Color. Out of range, Out of Range = Color tints it with its own color instead.
 ---@param spinner Spinner
 function Private.Tint(spinner)
     local gameColor = Config.Get(KeyOf(spinner, "GameColor")) == true
     local color = Config.Get(KeyOf(spinner, "Color"))
+    if Private.ShowsOutOfRange(spinner, env.Enum.OutOfRange.Color) then
+        gameColor, color = false, Config.Get(Config.Key.OutOfRangeColor)
+    end
     local r, g, b = color.r, color.g, color.b
     if gameColor then r, g, b = 1, 1, 1 end
     for _, parts in pairs(spinner.sides) do
@@ -85,13 +88,17 @@ function Private.Place(spinner)
 end
 
 --- The spinner's opacity: its Opacity setting, or Fade Opacity while it's ready with When
---- Ready = Fade. Edit Mode shows it unfaded.
+--- Ready = Fade. Out of range with Out of Range = Fade, it's at most that Fade Opacity. Edit Mode
+--- shows it unfaded.
 ---@param spinner Spinner
 function Private.RefreshAlpha(spinner)
     local alpha = Config.Get(KeyOf(Private.LookOf(spinner), "Opacity")) / 100
     local faded = Config.Get(Config.Key.ReadyStyle) == env.Enum.ReadyStyle.Faded
     if faded and not spinner.swinging and not Private.editing then
         alpha = Config.Get(Config.Key.ReadyOpacity) / 100
+    end
+    if Private.ShowsOutOfRange(spinner, env.Enum.OutOfRange.Faded) then
+        alpha = math.min(alpha, Config.Get(Config.Key.OutOfRangeOpacity) / 100)
     end
     spinner:SetAlpha(alpha)
 end
@@ -189,6 +196,7 @@ function Private.RefreshShown()
         local wanted = spinner.swinging or showTime
         local shown = edit or (enabled and spinner.hasWeapon and wanted and not hiddenByPlacement)
         shown = shown and not GivesWay(spinner)
+        shown = shown and not Private.ShowsOutOfRange(spinner, env.Enum.OutOfRange.Hidden)
         spinner:SetShown(shown)
         Private.RefreshAlpha(spinner)
     end

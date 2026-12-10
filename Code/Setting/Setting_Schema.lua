@@ -27,6 +27,12 @@ local function IsFaded() return StaysUp() and Config.Get(Config.Key.ReadyStyle) 
 Config.OnChange(Config.Key.BetweenSwings, RefreshShown)
 Config.OnChange(Config.Key.ReadyStyle, RefreshShown)
 
+-- Out of Range's Color and Fade Opacity only show with their choice.
+local function IsOutOfRange(look) return Config.Get(Config.Key.OutOfRange) == look end
+local function IsRangeColor() return IsOutOfRange(env.Enum.OutOfRange.Color) end
+local function IsRangeFaded() return IsOutOfRange(env.Enum.OutOfRange.Faded) end
+Config.OnChange(Config.Key.OutOfRange, RefreshShown)
+
 
 
 -- Row builders
@@ -267,6 +273,23 @@ Setting_Schema.SCHEMA = {
                     Dropdown("Config - ReadyStyle", Config.Key.ReadyStyle, 3, StaysUp),
                     Percent("Config - ReadyOpacity", Config.Key.ReadyOpacity,
                         Spinners.READY_OPACITY_MIN, Spinners.READY_OPACITY_MAX, IsFaded),
+                }
+            },
+            {
+                widgetName = L["Config - OutOfRange - Title"],
+                widgetType = WidgetType.Container,
+                children   = {
+                    Dropdown("Config - OutOfRange", Config.Key.OutOfRange, 4),
+                    {
+                        widgetName = L["Config - OutOfRangeColor"],
+                        widgetType = WidgetType.ColorInput,
+                        key        = Config.Key.OutOfRangeColor,
+                        -- The picker can hand back the same table again (see SpinnerTab).
+                        set        = function() Spinners.RefreshAll() end,
+                        showWhen   = IsRangeColor
+                    },
+                    Percent("Config - OutOfRangeOpacity", Config.Key.OutOfRangeOpacity,
+                        Spinners.OPACITY_MIN, Spinners.OPACITY_MAX, IsRangeFaded),
                 }
             },
         }
