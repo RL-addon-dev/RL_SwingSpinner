@@ -68,6 +68,14 @@ Enum.ReadyStyle = {
     Hidden = 4  -- no longer a choice. Between Swings = Never took its place.
 }
 
+-- Out of Range (OutOfRange): how a spinner looks while its weapon can't reach your target.
+Enum.OutOfRange = {
+    Unchanged = 1,
+    Color     = 2, -- tinted with Out of Range's Color
+    Faded     = 3, -- at most Out of Range's Fade Opacity
+    Hidden    = 4
+}
+
 
 
 -- Defaults
@@ -108,6 +116,10 @@ local DB_DEFAULTS = {
     NameplateSide     = Enum.Side.Right,
     NameplateGap      = 4, -- points from the nameplate
     NameplateFriendly = false, -- friendly targets' nameplates count too
+    -- While a weapon can't reach your target.
+    OutOfRange        = Enum.OutOfRange.Unchanged,
+    OutOfRangeColor   = { r = 1, g = 0.2, b = 0.15 },
+    OutOfRangeOpacity = 40, -- percent, with Out of Range = Fade
 }
 for _, spinner in ipairs(SPINNER_KEYS) do
     for setting, value in pairs(SPINNER_DEFAULTS) do DB_DEFAULTS[spinner .. setting] = value end

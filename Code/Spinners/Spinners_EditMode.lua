@@ -182,13 +182,16 @@ end
 --- Follows Edit Mode opening, closing, and other frames being selected.
 function Private.SetUpEditMode()
     if not EditModeManagerFrame then return end
+    -- Edit Mode shows the spinners in their own colors, even out of range (Private.ShowsOutOfRange).
     EventRegistry:RegisterCallback("EditMode.Enter", function()
         Private.editing = true
+        for _, spinner in ipairs(Private.spinners) do Private.Tint(spinner) end
         Private.RefreshPlacement()
     end, Private)
     EventRegistry:RegisterCallback("EditMode.Exit", function()
         Private.editing = false
         Select(nil)
+        for _, spinner in ipairs(Private.spinners) do Private.Tint(spinner) end
         Private.RefreshPlacement()
     end, Private)
     -- Selecting anything else unselects the spinners: Blizzard's systems select through

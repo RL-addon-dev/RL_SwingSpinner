@@ -93,6 +93,7 @@
 	<Script file="Spinners_Display.lua"/>
 	<Script file="Spinners_Placement.lua"/>
 	<Script file="Spinners_Swing.lua"/>
+	<Script file="Spinners_Range.lua"/>
 	<Script file="Spinners_EditMode.lua"/>
 	<Script file="Spinners_Reticle.lua"/>
 	<Script file="Spinners.lua"/>

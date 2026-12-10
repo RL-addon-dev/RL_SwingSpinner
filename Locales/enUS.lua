@@ -33,6 +33,19 @@ L["Config - ReadyStyle - 2"] = "Fade"
 L["Config - ReadyStyle - 3"] = "Full"
 L["Config - ReadyStyle - Description"] = "How a spinner looks between swings."
 
+-- Out of Range
+L["Config - OutOfRange - Title"] = "Out of Range"
+L["Config - OutOfRange"] = "Look"
+L["Config - OutOfRange - 1"] = "Unchanged"
+L["Config - OutOfRange - 2"] = "Color"
+L["Config - OutOfRange - 3"] = "Fade"
+L["Config - OutOfRange - 4"] = "Hide"
+L["Config - OutOfRange - Description"] =
+"How a spinner looks while your target is out of its weapon's reach. " ..
+"Bows, guns and thrown weapons are also out of range when your target is too close."
+L["Config - OutOfRangeColor"] = "Color"
+L["Config - OutOfRangeOpacity"] = "Fade Opacity"
+
 -- Style
 L["Config - Style"] = "Style"
 L["Config - Style - Fixed"] = "Fixed"

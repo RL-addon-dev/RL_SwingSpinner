@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.0
+
+- New Out of Range setting in the General tab. While your target is out of a weapon's reach, its spinner can turn a color, fade or hide, your choice.
+
 ## v1.1.0
 
 - New Style picker at the top of the General tab: Fixed, Cursor or Nameplate. A preview shows the spinners in that spot, and only the chosen style's settings show under it.
