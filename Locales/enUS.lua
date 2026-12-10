@@ -65,6 +65,8 @@ L["Config - CursorStack"] = "Stack Spinners"
 L["Config - CursorStack - Description"] =
 "The off hand and ranged spinners sit inside the main hand's circle, at its size and opacity. " ..
 "Spinners combined with the main hand stay in its circle."
+L["Config - CursorCenter"] = "Center on Pointer"
+L["Config - CursorCenter - Description"] = "The stacked spinners circle the pointer's tip instead of sitting beside it."
 L["Config - NameplateSide"] = "Side"
 L["Config - NameplateSide - 1"] = "Right"
 L["Config - NameplateSide - 2"] = "Left"

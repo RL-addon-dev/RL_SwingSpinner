@@ -36,3 +36,10 @@ Shared.STYLES = {
 function Shared.IsUsed(key)
     return Config.Get(Config.Key[key]) == true
 end
+
+--- Whether Center on Pointer puts the stacked spinners on the pointer's tip.
+---@return boolean
+function Shared.IsCentered()
+    return Config.Get(Config.Key.CursorStack) == true and Config.Get(Config.Key.CursorCenter) == true
+        and Shared.IsUsed("MainHand")
+end

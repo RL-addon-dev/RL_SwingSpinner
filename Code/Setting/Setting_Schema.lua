@@ -220,6 +220,18 @@ local function IsNameplate() return IsStyle(env.Enum.Placement.Nameplate) end
 local function IsFixed() return IsStyle(env.Enum.Placement.Fixed) end
 Config.OnChange(Config.Key.Placement, RefreshShown)
 
+--- Whether Center on Pointer can be picked, with Stack Spinners on in the Cursor style.
+---@return boolean
+local function IsCursorStacked() return IsCursor() and Config.Get(Config.Key.CursorStack) == true end
+
+--- Whether the Cursor offsets apply. Center on Pointer puts the stack on the pointer's tip instead.
+---@return boolean
+local function HasCursorOffset()
+    local centered = IsCursorStacked() and Config.Get(Config.Key.CursorCenter) and Config.Get(Config.Key.MainHand)
+    return IsCursor() and not centered
+end
+Config.OnChange(Config.Key.CursorCenter, RefreshShown)
+
 --- An About tab text row, on the page's background.
 ---@param nameKey string
 ---@return table
@@ -246,10 +258,11 @@ Setting_Schema.SCHEMA = {
                     { widgetType = WidgetType.Custom, widgetCustom_build = Preview.Build },
                     -- Cursor
                     Points("Config - CursorOffsetX", Config.Key.CursorOffsetX,
-                        Spinners.OFFSET_MIN, Spinners.OFFSET_MAX, IsCursor),
+                        Spinners.OFFSET_MIN, Spinners.OFFSET_MAX, HasCursorOffset),
                     Points("Config - CursorOffsetY", Config.Key.CursorOffsetY,
-                        Spinners.OFFSET_MIN, Spinners.OFFSET_MAX, IsCursor),
+                        Spinners.OFFSET_MIN, Spinners.OFFSET_MAX, HasCursorOffset),
                     CheckButton("Config - CursorStack", Config.Key.CursorStack, IsCursor),
+                    CheckButton("Config - CursorCenter", Config.Key.CursorCenter, IsCursorStacked),
                     -- Nameplate
                     Dropdown("Config - NameplateSide", Config.Key.NameplateSide, 2, IsNameplate),
                     Points("Config - NameplateGap", Config.Key.NameplateGap,
